@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống hỗ trợ gửi xe thông minh – PTIT</title>
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <!-- THANH TIÊU ĐỀ TỐI GIẢN -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="ptit-emblem" aria-hidden="true">PTIT</div>
+      <div>
+        <h1 class="topbar-title">Hệ thống hỗ trợ gửi xe thông minh</h1>
+        <p class="topbar-subtitle">Hệ thống kiểm soát xe máy PTIT • Học phần Kỹ năng đổi mới sáng tạo (SKD1111)</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="segmented" role="group" aria-label="Chế độ hiển thị">
+        <button type="button" class="view-btn seg-btn active" data-view="both">Xem song song</button>
+        <button type="button" class="view-btn seg-btn" data-view="guard">Màn hình Bảo vệ</button>
+        <button type="button" class="view-btn seg-btn" data-view="student">Màn hình Sinh viên</button>
+      </div>
+      <button type="button" id="btnOpenGuide" class="ctrl-btn">Hướng dẫn</button>
+      <button type="button" id="btnSoundToggle" class="ctrl-btn">
+        <span class="dot dot-green" id="soundDot"></span>
+        <span id="soundText">Âm thanh: Bật</span>
+      </button>
+      <button type="button" id="btnResetDemo" class="ctrl-btn">Đặt lại mẫu</button>
+    </div>
+  </header>
+
+  <!-- HƯỚNG DẪN NHANH LẦN ĐẦU -->
+  <div id="quickGuideBanner" class="quick-guide-bar">
+    <div class="quick-guide-steps">
+      <span class="quick-guide-badge">Hướng dẫn nhanh</span>
+      <span><strong>① Bảo vệ:</strong> Bấm <em>0. Xe vào bãi</em> trước, rồi chọn tình huống <em>1–5</em> (ở mục <em>4</em> bấm <em>Hạ khẩu trang</em> để tự quét lại).</span>
+      <span><strong>② Nạp ví:</strong> Bấm <em>Nạp tiền QR</em> ở khung Sinh viên.</span>
+      <span><strong>③ Mượn xe:</strong> Gạt bật <em>Ủy quyền cho bạn mượn xe</em> ngay Trang chủ.</span>
+    </div>
+    <button type="button" id="btnCloseGuide" class="btn btn-xs btn-outline">Đã hiểu</button>
+  </div>
+
+  <!-- KHÔNG GIAN LÀM VIỆC -->
+  <main id="workspace" class="workspace mode-both">
+    <!-- =========================================================
+         CỘT TRÁI: TRANG QUẢN LÝ CỦA BẢO VỆ (3 VÙNG RÕ RÀNG)
+    ========================================================== -->
+    <section id="guardSection" class="panel guard-panel" aria-label="Trang quản lý của bảo vệ">
+      <!-- VÙNG 1: THANH ĐIỀU HÀNH HỢP NHẤT & CHỈ SỐ GỌN -->
+      <div class="guard-top-bar">
+        <div>
+          <span class="section-kicker">CHỐT KIỂM SOÁT BẢO VỆ</span>
+          <h2 class="section-title">Điều phối làn và đối chiếu Vào / Ra</h2>
+        </div>
+
+        <div class="ops-strip">
+          <div class="segmented segmented-sm" role="group" aria-label="Số làn hoạt động">
+            <button type="button" class="lane-mode-btn seg-btn" data-lanes="1">1 làn</button>
+            <button type="button" class="lane-mode-btn seg-btn active" data-lanes="2">2 làn</button>
+          </div>
+          <div id="laneBadges" class="lane-badges"></div>
+
+          <div class="ops-divider"></div>
+
+          <div class="segmented segmented-sm" role="group" aria-label="Khung giờ tính giá">
+            <button type="button" class="tariff-mode-btn seg-btn active" data-tariff="day">Ban ngày (3.000đ)</button>
+            <button type="button" class="tariff-mode-btn seg-btn" data-tariff="night">Buổi tối (5.000đ)</button>
+            <button type="button" class="tariff-mode-btn seg-btn" data-tariff="auto">Theo giờ</button>
+          </div>
+
+          <button type="button" id="btnToggleWebcam" class="btn btn-sm btn-outline">Bật Camera thật</button>
+        </div>
+      </div>
+
+      <!-- HÀNG CHỈ SỐ GỌN NHẸ -->
+      <div class="kpi-strip">
+        <div class="kpi-item">
+          <span class="kpi-label">Đang gửi trong bãi</span>
+          <strong class="kpi-value" id="kpiParkedCount">5 xe</strong>
+          <span class="kpi-note" id="kpiParkedNote">2 làn mở</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Thời gian qua cổng</span>
+          <strong class="kpi-value" id="kpiAvgTime">2,2 giây</strong>
+          <span class="kpi-note">Mục tiêu &lt; 3 giây</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Doanh thu tự động</span>
+          <strong class="kpi-value" id="kpiRevenue">945.000đ</strong>
+          <span class="kpi-note" id="kpiCashNote">Khách ngoài: 35.000đ</span>
+        </div>
+        <div class="kpi-item kpi-alert">
+          <span class="kpi-label">Cảnh báo an ninh</span>
+          <strong class="kpi-value" id="kpiAlerts">0 vụ</strong>
+          <span class="kpi-note" id="kpiAlertsNote">Bình thường</span>
+        </div>
+      </div>
+
+      <!-- VÙNG 2: KHUNG ĐỐI CHIẾU CAMERA VÀO / RA & BẢNG XỬ LÝ -->
+      <div class="camera-compare-grid">
+        <div class="cam-box">
+          <div class="cam-box-header">
+            <span class="cam-title">Lúc VÀO (Đã lưu)</span>
+            <span class="cam-meta" id="entryMetaText">07:08:14 • Làn 1</span>
+          </div>
+          <div class="cam-visual-pair">
+            <div class="cam-slot">
+              <div class="cam-slot-label">Người lái</div>
+              <div id="entryFacePreview" class="cam-frame"></div>
+            </div>
+            <div class="cam-slot">
+              <div class="cam-slot-label">Biển số</div>
+              <div id="entryPlatePreview" class="cam-frame cam-frame-plate"></div>
+            </div>
+          </div>
+          <div class="cam-footer-info" id="entryFooterInfo">
+            Nguyễn Văn An • Xe máy số • <strong>29E2-584.19</strong>
+          </div>
+        </div>
+
+        <div class="cam-box">
+          <div class="cam-box-header">
+            <span class="cam-title">Lúc RA (Tại chốt)</span>
+            <span class="cam-meta" id="exitMetaText">Đang chờ xe tới cổng ra</span>
+          </div>
+          <div class="cam-visual-pair">
+            <div class="cam-slot">
+              <div class="cam-slot-label">Người lái</div>
+              <div class="cam-frame cam-frame-live">
+                <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
+                <canvas id="webcamCanvas" class="hidden"></canvas>
+                <div id="exitFacePreview" class="cam-frame-inner"></div>
+              </div>
+            </div>
+            <div class="cam-slot">
+              <div class="cam-slot-label">Biển số</div>
+              <div id="exitPlatePreview" class="cam-frame cam-frame-plate"></div>
+            </div>
+          </div>
+          <div class="cam-footer-metrics">
+            <div class="plate-meter">
+              <span>Đọc biển số: <strong id="plateMatchScore">--</strong></span>
+              <div class="meter-track"><div id="plateMatchBar" class="meter-fill" style="width: 0%"></div></div>
+            </div>
+            <span id="dataStorageBadge" class="storage-pill storage-idle">Chờ ghi nhận</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- THANH CHỤP CAMERA THẬT (CHỈ HIỆN KHI BẬT CAMERA) -->
+      <div id="webcamCaptureActions" class="webcam-live-bar hidden">
+        <span id="webcamStatusText" class="webcam-live-note">Camera đang bật trực tiếp</span>
+        <div class="webcam-live-btns">
+          <button type="button" id="btnCamCheckIn" class="btn btn-sm btn-outline">Chụp lưu VÀO</button>
+          <button type="button" id="btnCamExitValid" class="btn btn-sm btn-dark">Chụp RA (Hợp lệ)</button>
+          <button type="button" id="btnCamExitTheft" class="btn btn-sm btn-danger">Chụp RA (Báo nghi vấn)</button>
+        </div>
+      </div>
+
+      <!-- THÔNG BÁO TRẠNG THÁI & ĐÈN BÁO GÓC PHẢI -->
+      <div id="guardStatusBanner" class="status-banner status-idle">
+        <div class="status-banner-main">
+          <div class="status-text-col">
+            <h3 id="statusHeading">Chốt sẵn sàng</h3>
+            <p id="statusDetail">Chọn tình huống bên dưới để kiểm tra luồng nhận diện và đèn báo.</p>
+          </div>
+          <div class="status-banner-actions" id="statusActionContainer"></div>
+        </div>
+        <div id="guardSignalCorner" class="status-signal-corner" aria-live="polite">
+          <span class="signal-lamp signal-lamp-lg" id="guardSignalLamp" aria-hidden="true"></span>
+          <span class="status-pill" id="statusColorLabel">ĐÈN CHỜ</span>
+        </div>
+      </div>
+
+      <!-- THANH CHỌN TÌNH HUỐNG THỰC TẾ -->
+      <div class="scenario-box">
+        <div class="scenario-header">
+          <span>Chọn tình huống thử nghiệm</span>
+          <div class="sim-plate-picker">
+            <label for="guardSimPlateSelect">Biển quét:</label>
+            <select id="guardSimPlateSelect"></select>
+          </div>
+        </div>
+        <p class="scenario-hint">Mẹo: Bấm <strong>0. Xe vào bãi</strong> trước nếu xe đã rời bãi; ở tình huống <strong>4. Che khẩu trang kín</strong>, bấm nút <em>Hạ khẩu trang</em> trên thanh trạng thái để tự quét lại.</p>
+        <div class="scenario-grid">
+          <button type="button" class="scen-btn" data-scenario="checkin">
+            <span class="scen-title">0. Xe vào bãi</span>
+            <small>Lưu lượt vào trước khi quét ra</small>
+          </button>
+          <button type="button" class="scen-btn" data-scenario="green">
+            <span class="scen-title">1. Sinh viên hợp lệ</span>
+            <small id="scenSubGreen">Biển rõ • Trừ 3.000đ</small>
+          </button>
+          <button type="button" class="scen-btn" data-scenario="blur_match">
+            <span class="scen-title">2. Biển mờ, khớp mặt</span>
+            <small>Biển dính bùn • Tự khớp khuôn mặt</small>
+          </button>
+          <button type="button" class="scen-btn" data-scenario="orange">
+            <span class="scen-title">3. Khách ngoài ra cổng</span>
+            <small id="scenSubOrange">Nối mã tạm • Thu 5.000đ</small>
+          </button>
+          <button type="button" class="scen-btn" data-scenario="yellow">
+            <span class="scen-title">4. Che khẩu trang kín</span>
+            <small>Báo chờ → bấm Hạ khẩu trang để quét lại</small>
+          </button>
+          <button type="button" class="scen-btn" data-scenario="red">
+            <span class="scen-title">5. Sai biển &amp; sai mặt</span>
+            <small>Khác người lái, chưa ủy quyền</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- VÙNG 3: 4 TAB QUẢN LÝ CHI TIẾT -->
+      <div class="guard-tabs-wrap">
+        <div class="guard-tab-nav" role="tablist">
+          <button type="button" class="guard-tab-btn active" data-guard-tab="logs">Kho dữ liệu Vào / Ra</button>
+          <button type="button" class="guard-tab-btn" data-guard-tab="pricing">Bảng giá Sáng / Tối</button>
+          <button type="button" class="guard-tab-btn" data-guard-tab="parked">Xe đang gửi (<span id="parkedListCount">5</span>)</button>
+          <button type="button" class="guard-tab-btn" data-guard-tab="traffic">Lưu lượng</button>
+        </div>
+
+        <div id="guardTabLogs" class="guard-tab-panel active">
+          <div class="archive-toolbar">
+            <input type="text" id="archiveSearchInput" placeholder="Tìm theo biển số, tên sinh viên hoặc ghi chú..." />
+            <select id="archiveStatusFilter" aria-label="Lọc theo trạng thái">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="green">Hợp lệ / Khớp mã</option>
+              <option value="orange">Thu tiền mặt bổ sung</option>
+              <option value="yellow">Che khẩu trang</option>
+              <option value="red">Cảnh báo chặn xe</option>
+              <option value="navy">Mới vào bãi</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Làn</th>
+                  <th>Phương tiện</th>
+                  <th>Trạng thái</th>
+                  <th>Xử lý</th>
+                  <th>Phí</th>
+                  <th>Đối chiếu</th>
+                </tr>
+              </thead>
+              <tbody id="guardLogBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="guardTabPricing" class="guard-tab-panel">
+          <div class="pricing-tab-layout">
+            <div class="pricing-manager">
+              <h4 class="sub-box-title">Thiết lập giá Ban ngày &amp; Buổi tối</h4>
+              <form id="pricingConfigForm" class="pricing-form">
+                <div class="pricing-field">
+                  <label for="cfgDayStudentFee">Sinh viên ban ngày (đ)</label>
+                  <input type="number" id="cfgDayStudentFee" min="1000" max="50000" step="500" value="3000" required />
+                </div>
+                <div class="pricing-field">
+                  <label for="cfgNightStudentFee">Sinh viên buổi tối (đ)</label>
+                  <input type="number" id="cfgNightStudentFee" min="1000" max="50000" step="500" value="5000" required />
+                </div>
+                <div class="pricing-field">
+                  <label for="cfgDayGuestFee">Khách ngoài ban ngày (đ)</label>
+                  <input type="number" id="cfgDayGuestFee" min="1000" max="50000" step="500" value="5000" required />
+                </div>
+                <div class="pricing-field">
+                  <label for="cfgNightGuestFee">Khách ngoài buổi tối (đ)</label>
+                  <input type="number" id="cfgNightGuestFee" min="1000" max="50000" step="500" value="7000" required />
+                </div>
+                <div class="pricing-field pricing-field-full">
+                  <label for="cfgNightStartHour">Giờ chuyển sang giá buổi tối (khi chạy tự động)</label>
+                  <select id="cfgNightStartHour">
+                    <option value="17">Từ 17:00 chiều</option>
+                    <option value="18" selected>Từ 18:00 tối</option>
+                    <option value="19">Từ 19:00 tối</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-dark btn-block">Lưu bảng giá</button>
+              </form>
+            </div>
+            <div class="pricing-summary-card">
+              <h4 class="sub-box-title">Quy tắc thu phí đang áp dụng</h4>
+              <div id="pricingSummaryBox" class="pricing-summary-body"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="guardTabParked" class="guard-tab-panel">
+          <div class="parked-search-bar">
+            <input type="text" id="parkedSearchInput" placeholder="Tìm theo biển số, loại xe hoặc tên sinh viên..." />
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Phương tiện</th>
+                  <th>Chủ xe</th>
+                  <th>Giờ vào</th>
+                  <th>Làn</th>
+                  <th>Tài khoản</th>
+                </tr>
+              </thead>
+              <tbody id="parkedListBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="guardTabTraffic" class="guard-tab-panel">
+          <p class="traffic-caption">Lưu lượng xe trung bình theo giờ trong ngày (các cột đỏ là giờ cao điểm nên mở 2 làn):</p>
+          <div id="trafficChart" class="traffic-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CỘT PHẢI: TRANG CỦA SINH VIÊN (4 TAB GỌN GÀNG)
+    ========================================================== -->
+    <aside id="studentSection" class="panel student-panel" aria-label="Trang dành cho sinh viên trên điện thoại">
+      <div class="phone-frame">
+        <div class="phone-status-bar">
+          <span>PTIT • Gửi xe</span>
+          <span id="phoneClock">11:32</span>
+        </div>
+
+        <div class="phone-app-header">
+          <div>
+            <div class="app-greeting"><strong id="stuHeaderName">Nguyễn Văn An</strong></div>
+            <div class="app-sub" id="stuHeaderSub">B24DCCN018</div>
+          </div>
+          <div class="app-avatar" id="stuMiniAvatar">A</div>
+        </div>
+
+        <div class="phone-body">
+          <!-- TAB 1: TRANG CHỦ (TỐI GIẢN, DỄ NHÌN) -->
+          <div id="stuTabHome" class="stu-tab-panel active">
+            <div id="stuTheftAlertBox" class="stu-theft-alert hidden">
+              <div class="stu-theft-title">Cảnh báo an ninh: Phát hiện người lạ dắt xe ra cổng</div>
+              <p id="stuTheftText">Bảo vệ đã chặn xe tại lối ra hẹp và lưu ảnh đối chiếu.</p>
+              <div class="stu-theft-actions">
+                <button type="button" id="btnStuApproveBorrow" class="btn btn-sm btn-light-solid">Ủy quyền (Cho mượn)</button>
+                <button type="button" id="btnStuConfirmSafe" class="btn btn-sm btn-outline-light">Đã nắm thông tin</button>
+              </div>
+            </div>
+
+            <!-- THẺ PHƯƠNG TIỆN ĐANG DÙNG -->
+            <div class="stu-card">
+              <div class="stu-card-row">
+                <span class="stu-card-label">Phương tiện hôm nay</span>
+                <span id="stuParkingBadge" class="stu-badge stu-badge-parked">Đang gửi</span>
+              </div>
+              <div class="stu-bike-summary">
+                <div id="stuEntryThumb" class="stu-entry-thumb"></div>
+                <div class="stu-bike-meta">
+                  <div class="stu-plate-big" id="stuPlateDisplay">29E2-584.19</div>
+                  <div class="stu-bike-model" id="stuModelDisplay">Xe máy số • Honda Wave Alpha</div>
+                  <div class="stu-park-time" id="stuParkTimeDisplay">Vào lúc 07:08 tại Làn 1</div>
+                </div>
+              </div>
+              <div class="stu-auto-hint" id="stuAutoPlateHint">
+                Đã liên kết 3 biển số • Tự nhận diện khi qua cổng
+              </div>
+            </div>
+
+            <!-- THẺ VÍ GỬI XE GỌN GÀNG -->
+            <div class="stu-card">
+              <div class="stu-card-row">
+                <span class="stu-card-label">Ví gửi xe trả trước</span>
+              </div>
+              <div class="stu-balance-row">
+                <div class="stu-balance" id="stuBalanceText">15.000đ</div>
+                <button type="button" id="btnOpenQrModal" class="btn btn-sm btn-dark">Nạp tiền QR</button>
+              </div>
+              <div class="stu-balance-note" id="stuBalanceNote">Đủ cho 5 lượt qua cổng</div>
+              <div class="stu-tariff-line" id="stuTariffInfo">Ban ngày 3.000đ • Từ 18:00 tối 5.000đ</div>
+              <button type="button" id="btnZeroBalance" class="w-link-btn">Đặt về 0đ (Thử ứng lượt)</button>
+            </div>
+
+            <!-- THẺ GẠT NHANH ỦY QUYỀN & CÀI ĐẶT AN TOÀN -->
+            <div class="stu-card">
+              <div class="toggle-item stu-home-borrow-row">
+                <div>
+                  <strong>Ủy quyền cho bạn mượn xe</strong>
+                  <p id="stuBorrowHomeSub">Tắt • Gạt bật khi cho bạn mượn</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="toggleBorrowHome" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <button type="button" id="btnGoToAccountTab" class="stu-inline-link">
+                <span id="stuHomeSafetySummary">Ứng 1 lượt: Bật • Khóa khẩn cấp: Tắt</span>
+                <span class="stu-link-arrow">Cài đặt &amp; Thêm xe ›</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 2: LỊCH SỬ & ĐỐI CHIẾU ẢNH -->
+          <div id="stuTabHistory" class="stu-tab-panel">
+            <div class="stu-history-filters">
+              <button type="button" class="h-filter-btn active" data-hfilter="all">Tất cả</button>
+              <button type="button" class="h-filter-btn" data-hfilter="gate">Ra vào</button>
+              <button type="button" class="h-filter-btn" data-hfilter="topup">Nạp tiền</button>
+            </div>
+            <div id="stuHistoryList" class="stu-history-list"></div>
+          </div>
+
+          <!-- TAB 4: TÀI KHOẢN (AN TOÀN + NHIỀU XE + HỒ SƠ) -->
+          <div id="stuTabAccount" class="stu-tab-panel">
+            <div class="stu-card">
+              <h4 class="stu-panel-title">An toàn và tiện ích</h4>
+
+              <div class="toggle-item">
+                <div>
+                  <strong>Ứng trước 1 lượt khi hết tiền</strong>
+                  <p>Không làm kẹt hàng xe khi ví về 0đ lúc qua cổng.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="toggleOverdraft" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-item">
+                <div>
+                  <strong>Ủy quyền cho bạn mượn xe</strong>
+                  <p>Hiển thị tên người mượn cho bảo vệ khi đối chiếu ảnh.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="toggleBorrow" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div id="borrowerDetailsBox" class="borrower-box hidden">
+                <label for="borrowerNameInput">Họ tên bạn mượn xe:</label>
+                <input type="text" id="borrowerNameInput" value="Trần Minh Tuấn" />
+                <label for="borrowerIdInput">Mã sinh viên người mượn:</label>
+                <input type="text" id="borrowerIdInput" value="B24DCCN105" />
+              </div>
+
+              <div class="toggle-item toggle-danger">
+                <div>
+                  <strong>Khóa an ninh khẩn cấp</strong>
+                  <p>Báo động Đỏ ngay tại cổng nếu có người dắt xe ra ngoài.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="toggleEmergencyLock" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="stu-card">
+              <div class="stu-card-row">
+                <h4 class="stu-panel-title" style="margin:0">Phương tiện đã liên kết</h4>
+                <button type="button" id="btnToggleAddVehicle" class="btn btn-xs btn-outline">+ Thêm xe</button>
+              </div>
+              <p class="veh-auto-note">Chỉ cần liên kết biển số, camera ở cổng sẽ tự nhận diện đúng xe thuộc tài khoản mà không cần chọn trước.</p>
+              <div id="stuVehicleList" class="veh-list"></div>
+
+              <div id="addVehicleBox" class="add-veh-box hidden">
+                <form id="addVehicleForm" class="add-veh-form">
+                  <label for="newVehType">Loại phương tiện</label>
+                  <select id="newVehType">
+                    <option value="Xe máy số">Xe máy số</option>
+                    <option value="Xe tay ga">Xe tay ga</option>
+                    <option value="Xe côn tay">Xe côn tay</option>
+                    <option value="Xe máy điện">Xe máy điện</option>
+                  </select>
+                  <label for="newVehPlate">Biển số xe</label>
+                  <input type="text" id="newVehPlate" placeholder="Ví dụ: 29MĐ1-805.24" required />
+                  <label for="newVehModel">Hãng xe và màu sắc</label>
+                  <input type="text" id="newVehModel" placeholder="Ví dụ: VinFast Evo200 • Đỏ" required />
+                  <button type="submit" class="btn btn-sm btn-dark btn-block">Lưu biển số mới</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="stu-card">
+              <h4 class="stu-panel-title">Thông tin sinh viên</h4>
+              <form id="stuProfileForm" class="profile-form">
+                <label for="profName">Họ và tên</label>
+                <input type="text" id="profName" value="Nguyễn Văn An" required />
+                <label for="profId">Mã sinh viên</label>
+                <input type="text" id="profId" value="B24DCCN018" required />
+                <button type="submit" class="btn btn-sm btn-outline btn-block">Cập nhật thông tin</button>
+              </form>
+              <button type="button" id="btnUpdateSampleFace" class="btn btn-xs btn-outline btn-block">
+                Cập nhật ảnh chủ xe từ Camera thật
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- THANH ĐIỀU HƯỚNG 3 TAB GỌN GÀNG -->
+        <nav class="phone-nav" aria-label="Điều hướng ứng dụng sinh viên">
+          <button type="button" class="phone-nav-btn active" data-stu-tab="home">Trang chủ</button>
+          <button type="button" class="phone-nav-btn" data-stu-tab="history">Lịch sử</button>
+          <button type="button" class="phone-nav-btn" data-stu-tab="account">Tài khoản</button>
+        </nav>
+      </div>
+    </aside>
+  </main>
+
+  <!-- HỘP THOẠI NẠP TIỀN MÃ QR -->
+  <div id="qrModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-backdrop" data-close-modal="qrModal"></div>
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h3 id="qrModalTitle">Nạp tiền vào ví gửi xe</h3>
+        <button type="button" class="modal-close" data-close-modal="qrModal">×</button>
+      </div>
+      <div class="modal-body text-center">
+        <div class="qr-step-label">Bước 1: Chọn mệnh giá nạp ví</div>
+        <div class="qr-presets">
+          <button type="button" class="qr-amt-btn" data-qr-amt="15000">15.000đ</button>
+          <button type="button" class="qr-amt-btn active" data-qr-amt="30000">30.000đ</button>
+          <button type="button" class="qr-amt-btn" data-qr-amt="55000">55.000đ</button>
+        </div>
+        <div class="qr-step-label">Bước 2: Quét mã QR &amp; kiểm tra nội dung CK</div>
+        <div id="qrCodePreview" class="qr-box"></div>
+        <p class="qr-note">Nội dung: <strong id="qrMemoText">GUIXE B24DCCN018</strong></p>
+        <div class="qr-step-label">Bước 3: Bấm xác nhận bên dưới</div>
+        <button type="button" id="btnConfirmQrTopup" class="btn btn-dark btn-block">Xác nhận đã chuyển +30.000đ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HỘP THOẠI ĐỐI CHIẾU DỮ LIỆU VÀO / RA & XUẤT ẢNH PNG -->
+  <div id="forensicModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="forensicModalTitle">
+    <div class="modal-backdrop" data-close-modal="forensicModal"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header" id="forensicModalHeader">
+        <h3 id="forensicModalTitle">ĐỐI CHIẾU DỮ LIỆU ẢNH VÀO / RA LƯU TRỮ</h3>
+        <button type="button" class="modal-close" data-close-modal="forensicModal">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="forensic-intro" id="forensicIntro">Ảnh biển số và người lái lúc vào – lúc ra được lưu trữ đầy đủ để kiểm tra đối chiếu khi cần thiết:</p>
+        <div class="forensic-grid">
+          <div class="forensic-photo-card">
+            <div class="forensic-photo-title">1. Dữ liệu lúc VÀO (Người lái &amp; Biển số)</div>
+            <div class="forensic-dual-img">
+              <div id="forensicEntryFace" class="forensic-img-box"></div>
+              <div id="forensicEntryPlate" class="forensic-plate-box"></div>
+            </div>
+            <div class="forensic-cap" id="forensicEntryCap">07:08:14 • Làn 1</div>
+          </div>
+          <div class="forensic-photo-card" id="forensicExitCard">
+            <div class="forensic-photo-title" id="forensicExitTitle">2. Dữ liệu lúc RA (Người lái &amp; Biển số)</div>
+            <div class="forensic-dual-img">
+              <div id="forensicExitFace" class="forensic-img-box"></div>
+              <div id="forensicExitPlate" class="forensic-plate-box"></div>
+            </div>
+            <div class="forensic-cap" id="forensicExitCap">Làn 1</div>
+          </div>
+        </div>
+        <div class="forensic-meta-table" id="forensicMetaTable"></div>
+        <canvas id="forensicExportCanvas" width="960" height="580" class="hidden"></canvas>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnDownloadForensicPng" class="btn btn-danger">Tải ảnh đối chiếu (.PNG)</button>
+        <button type="button" id="btnPrintForensic" class="btn btn-outline">In biên bản</button>
+        <button type="button" class="btn btn-dark" data-close-modal="forensicModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- THÔNG BÁO NỔI -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js?v=3"></script>
+</body>
+</html>
